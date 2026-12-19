@@ -1,0 +1,19 @@
+{
+  "name": "brief-to-backlog",
+  "version": "1.0.0",
+  "description": "Rovo agent that turns a messy client brief into a ready-to-work Jira epic with estimated stories.",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "lint": "forge lint",
+    "deploy": "forge lint && forge deploy",
+    "test": "node --import ./test/register.mjs --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.1"
+  },
+  "devDependencies": {
+    "@forge/cli": "^16.2.0"
+  }
+}

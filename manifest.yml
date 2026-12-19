@@ -1,0 +1,112 @@
+modules:
+  rovo:agent:
+    - key: brief-to-backlog-agent
+      name: BriefToBacklog
+      description: Turns a messy client brief (email, job post, meeting notes) into a
+        ready-to-work Jira epic with estimated stories and a list of open
+        questions for the client.
+      icon: resource:agent-resource;icon.svg
+      prompt: resource:agent-resource;prompts/agent-prompt.txt
+      conversationStarters:
+        - Turn this brief into an epic
+        - What should I ask the client?
+        - Which Jira projects can I create epics in?
+      followUpPrompt: Suggest one or two short next steps the user can take, such as
+        creating the previewed epic, posting the open client questions to the
+        epic, or adjusting a specific story or estimate.
+      actions:
+        - list-projects
+        - create-epic-with-stories
+        - post-client-questions
+
+  action:
+    - key: list-projects
+      name: List Jira projects
+      function: listProjectsFn
+      actionVerb: GET
+      description: Lists Jira projects the user can create issues in, with key, name,
+        style and whether Epic and Story types exist. Use it to validate a
+        project key before previewing or creating an epic.
+      inputs:
+        query:
+          title: Search text
+          type: string
+          required: false
+          description: Optional text to filter projects by key or name.
+
+    - key: create-epic-with-stories
+      name: Create epic with stories
+      function: createEpicFn
+      actionVerb: CREATE
+      description: Creates one epic and its child stories in a Jira project and
+        returns the new issue keys and URLs. Only call this after showing the
+        user a preview and receiving their explicit confirmation in the
+        conversation.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example WEB.
+        epicSummary:
+          title: Epic summary
+          type: string
+          required: true
+          description: The epic title, 255 characters or fewer.
+        epicDescription:
+          title: Epic description
+          type: string
+          required: true
+          description: Goals, scope, out of scope, assumptions and risks, as plain text.
+            Lines starting with "## " become headings and lines starting with "-
+            " become bullet points.
+        stories:
+          title: Stories (JSON array)
+          type: string
+          required: true
+          description: 'A JSON array string of 1 to 15 story objects. Each object has
+            "summary" (string), "description" (string), "acceptanceCriteria"
+            (array of strings) and "storyPoints" (number, one of 1, 2, 3, 5, 8,
+            13).'
+
+    - key: post-client-questions
+      name: Post client questions
+      function: postQuestionsFn
+      actionVerb: CREATE
+      description: Adds the open questions for the client as one formatted comment on
+        an existing epic. Use it after the epic has been created, or when the
+        user gives an existing epic key.
+      inputs:
+        epicKey:
+          title: Epic key
+          type: string
+          required: true
+          description: The issue key of the epic, for example WEB-12.
+        questions:
+          title: Questions (JSON array)
+          type: string
+          required: true
+          description: A JSON array of question strings, for example ["Who hosts the
+            site?", "Is there a brand guide?"].
+
+  function:
+    - key: listProjectsFn
+      handler: index.listProjects
+    - key: createEpicFn
+      handler: index.createEpicWithStories
+    - key: postQuestionsFn
+      handler: index.postClientQuestions
+
+resources:
+  - key: agent-resource
+    path: resources/agent
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/42c7eba7-f245-46ea-9830-8d63f8ef36ca
